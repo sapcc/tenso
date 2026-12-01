@@ -1,0 +1,17 @@
+{
+  "assigned_to": "D123456",
+  "close_code": "Implemented - Successfully",
+  "close_notes": "Deployed some-plugin to some-addition-qa-de-1 with versions: some-plugin 1.2.3\u003cbr\u003eGreenhouse plugin: sci/some-plugin@1.0.0 (Owner:observability)\u003cbr\u003e\u003cbr\u003eOutcome: succeeded",
+  "end_date": "2022-05-11 09:01:05",
+  "requested_by": "D234567",
+  "service_offering": "GCS-Network-Security",
+  "short_description": "Deploy some-plugin to some-addition-qa-de-1 from Greenhouse",
+  "standard_change_template_id": "My Test Template",
+  "start_date": "2022-05-11 08:51:47",
+  "u_affected_environments": "Development",
+  "u_data_center": "ROT 1, ROT 2, Walldorf 4",
+  "u_impacted_lobs": "d367e6471ba388d020c8fddacd4bcb45",
+  "u_implementation_contact": "",
+  "u_lob_field_1": "Change not Security relevant",
+  "u_responsible_manager": "John Doe (D123456)"
+}

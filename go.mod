@@ -8,7 +8,7 @@ require (
 	github.com/lib/pq v1.12.3
 	github.com/prometheus/client_golang v1.25.0
 	github.com/rs/cors v1.11.1
-	github.com/sapcc/go-api-declarations v1.25.1
+	github.com/sapcc/go-api-declarations v1.25.2-0.20261202132826-a4f668f57a02
 	github.com/sapcc/go-bits v0.0.0-20261210170130-49c6c2318063
 	go.xyrillian.de/gg v1.22.0
 	go.xyrillian.de/schwift/v2 v2.2.3

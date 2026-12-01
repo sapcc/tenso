@@ -1,0 +1,17 @@
+{
+  "assigned_to": "I1234567",
+  "close_code": "Implemented - Successfully",
+  "close_notes": "Detailed stats for SVM migration:\u003cbr\u003e\u003cbr\u003eSVM used TiB: 42.5\u003cbr\u003eMethod: ndu, human in the loop: false\u003cbr\u003eRelated Incident: INC0012345\u003cbr\u003eRequester: D012345/ Max Mustermann\u003cbr\u003e\u003cbr\u003eSource Cluster stats:\u003cbr\u003e\u003cpre\u003e{\n  \u0026#34;name\u0026#34;: \u0026#34;cluster-a\u0026#34;,\n  \u0026#34;availability_zone\u0026#34;: \u0026#34;qa-de-1a\u0026#34;,\n  \u0026#34;datacenter\u0026#34;: \u0026#34;ROT 1\u0026#34;,\n  \u0026#34;cluster_avg_aggr_used_pct\u0026#34;: 65.3,\n  \u0026#34;model\u0026#34;: \u0026#34;FAS9000\u0026#34;,\n  \u0026#34;hardware_state\u0026#34;: \u0026#34;live\u0026#34;,\n  \u0026#34;svm_count\u0026#34;: 2,\n  \u0026#34;nodes\u0026#34;: [\n    {\n      \u0026#34;name\u0026#34;: \u0026#34;node-a1\u0026#34;,\n      \u0026#34;aggregate\u0026#34;: \u0026#34;aggr1\u0026#34;,\n      \u0026#34;aggr_used_pct\u0026#34;: 70.1,\n      \u0026#34;volume_count\u0026#34;: 15,\n      \u0026#34;avg_cpu_pct\u0026#34;: 30.5,\n      \u0026#34;max_cpu_pct\u0026#34;: 55.2,\n      \u0026#34;avg_latency_us\u0026#34;: 200,\n      \u0026#34;max_latency_us\u0026#34;: 500,\n      \u0026#34;avg_throughput_mib_s\u0026#34;: 150,\n      \u0026#34;max_throughput_mib_s\u0026#34;: 300\n    }\n  ]\n}\u003c/pre\u003e\u003cbr\u003e\u003cbr\u003eTarget Cluster stats:\u003cbr\u003e\u003cpre\u003e{\n  \u0026#34;name\u0026#34;: \u0026#34;cluster-b\u0026#34;,\n  \u0026#34;availability_zone\u0026#34;: \u0026#34;qa-de-1b\u0026#34;,\n  \u0026#34;datacenter\u0026#34;: \u0026#34;ROT 2\u0026#34;,\n  \u0026#34;cluster_avg_aggr_used_pct\u0026#34;: 45,\n  \u0026#34;model\u0026#34;: \u0026#34;FAS9000\u0026#34;,\n  \u0026#34;hardware_state\u0026#34;: \u0026#34;live\u0026#34;,\n  \u0026#34;svm_count\u0026#34;: 3,\n  \u0026#34;nodes\u0026#34;: [\n    {\n      \u0026#34;name\u0026#34;: \u0026#34;node-b1\u0026#34;,\n      \u0026#34;aggregate\u0026#34;: \u0026#34;aggr2\u0026#34;,\n      \u0026#34;aggr_used_pct\u0026#34;: 50,\n      \u0026#34;volume_count\u0026#34;: 10,\n      \u0026#34;avg_cpu_pct\u0026#34;: 25,\n      \u0026#34;max_cpu_pct\u0026#34;: 40,\n      \u0026#34;avg_latency_us\u0026#34;: 150,\n      \u0026#34;max_latency_us\u0026#34;: 400,\n      \u0026#34;avg_throughput_mib_s\u0026#34;: 120,\n      \u0026#34;max_throughput_mib_s\u0026#34;: 250\n    }\n  ]\n}\u003c/pre\u003e\u003cbr\u003e\u003cbr\u003eReasoning:\u003cbr\u003e\u003cpre\u003e{\n  \u0026#34;score\u0026#34;: 95,\n  \u0026#34;reason\u0026#34;: \u0026#34;target cluster has lower utilization\u0026#34;\n}\u003c/pre\u003e",
+  "end_date": "2026-11-30 08:30:00",
+  "requested_by": "I2345678",
+  "service_offering": "GCS-Storage-Operations",
+  "short_description": "Migrate SVM svm-001 in service cinder from cluster-a to cluster-b",
+  "standard_change_template_id": "My Test Template",
+  "start_date": "2026-11-30 08:00:00",
+  "u_affected_environments": "Development",
+  "u_data_center": "ROT 1, ROT 2, Walldorf 4",
+  "u_impacted_lobs": "d367e6471ba388d020c8fddacd4bcb45",
+  "u_implementation_contact": "D012345",
+  "u_lob_field_1": "Change not Security relevant",
+  "u_responsible_manager": "Jane Doe (I1234567)"
+}

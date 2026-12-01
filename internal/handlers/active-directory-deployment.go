@@ -54,7 +54,7 @@ type activeDirectoryDeploymentV1Event struct {
 	} `json:"ad_deployment"`
 	GitRepos map[string]struct {
 		Author        string `json:"author"`
-		AuthoredAt    any    `json:"authored-at"` //NOTE: uses a different time format that I don't plan on dealing with right now
+		AuthoredAt    any    `json:"authored-at"` // NOTE: uses a different time format that I don't plan on dealing with right now
 		Branch        string `json:"branch"`
 		CommitID      string `json:"commit-id"`
 		CommitMessage string `json:"commit-message"`
@@ -113,7 +113,7 @@ func (v *activeDirectoryDeploymentV1Validator) ValidatePayload(payload []byte, r
 		return nil, errors.New("value for field recorded_at is missing")
 	}
 	if event.Landscape == "" {
-		//TODO: validate landscape value (we don't know the full range of possible values yet; at least "dev")
+		// TODO: validate landscape value (we don't know the full range of possible values yet; at least "dev")
 		return nil, errors.New("value for field landscape is missing")
 	}
 	if !strings.HasSuffix(event.Hostname, ".sap") {
@@ -176,7 +176,7 @@ func (t *activeDirectoryDeploymentV1ToSNowTranslator) TranslatePayload(payload [
 		return nil, err
 	}
 
-	//NOTE: Some of this is implemented in a rather roundabout way since most of
+	// NOTE: Some of this is implemented in a rather roundabout way since most of
 	// our internal infrastructure revolves around deployevent types. As noted
 	// above, I want to get this delivery path rebased on deployevent.Event
 	// eventually.
@@ -250,14 +250,14 @@ func (v *activeDirectoryDeploymentV2Validator) ValidatePayload(payload []byte, r
 		return nil, err
 	}
 
-	if len(event.HelmReleases) != 0 {
-		return nil, errors.New("helm-release[] may not be set for Active Directory deployment events")
+	// check that the input combinations are valid
+	err = checkActionCombination(event, actionActiveDirectoryDeployment, "active directory deployment events")
+	if err != nil {
+		return nil, err
 	}
-	if len(event.TerraformRuns) != 0 {
-		return nil, errors.New("terraform-runs[] may not be set for Active Directory deployment events")
-	}
-	if event.ADDeployment == nil {
-		return nil, errors.New("active-directory-deployment may not be empty")
+	err = checkFacilityCombination(event, facilityPipeline, "active directory deployment events")
+	if err != nil {
+		return nil, err
 	}
 
 	ad := *event.ADDeployment
@@ -326,7 +326,7 @@ func (t *activeDirectoryDeploymentV2ToSNowTranslator) TranslatePayload(payload [
 			strings.Join(inputDescriptorsOf(event), ", "),
 			event.ADDeployment.Outcome,
 		),
-		Executee: event.Pipeline.CreatedBy, //NOTE: can be empty
+		Executee: event.Pipeline.CreatedBy, // NOTE: can be empty
 		Region:   event.Region,
 	}
 

@@ -6,7 +6,6 @@ package handlers
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"regexp"
 	"sort"
@@ -52,14 +51,14 @@ func (v *terraformDeploymentValidator) ValidatePayload(payload []byte, regionRx 
 		return nil, err
 	}
 
-	if event.ADDeployment != nil {
-		return nil, errors.New("active-directory-deployment may not be set for Terraform run events")
+	// check that the input combinations are valid
+	err = checkActionCombination(event, actionTerraformRun, "terraform run events")
+	if err != nil {
+		return nil, err
 	}
-	if len(event.HelmReleases) != 0 {
-		return nil, errors.New("helm-release[] may not be set for Terraform run events")
-	}
-	if len(event.TerraformRuns) == 0 {
-		return nil, errors.New("terraform-runs[] may not be empty")
+	err = checkFacilityCombination(event, facilityPipeline, "terraform run events")
+	if err != nil {
+		return nil, err
 	}
 
 	for idx, runInfo := range event.TerraformRuns {
