@@ -1,0 +1,28 @@
+{
+  "region": "qa-de-1",
+  "recorded_at": "2022-01-01T00:00:02Z",
+  "git": {
+    "helm-charts": {
+      "commit-id": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+    }
+  },
+  "helm-release": [
+    {
+      "name": "synthetic",
+      "outcome": "succeeded",
+      "chart-id": "",
+      "chart-path": "system/synthetic",
+      "cluster": "qa-de-1",
+      "kubernetes-namespace": "kube-system",
+      "started-at": "2022-01-01T00:00:00Z",
+      "finished-at": "2022-01-01T00:00:01Z",
+      "duration": 1
+    }
+  ],
+  "greenhouse_plugin": {
+    "org": "sci",
+    "name": "exposed-service-obs-eu-de-1",
+    "version": "1.0.0",
+    "owned_by": "observability"
+  }
+}

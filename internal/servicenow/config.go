@@ -23,6 +23,7 @@ type MappingConfiguration struct {
 	ActiveDirectoryDeployment MappingRuleset `json:"active-directory-deployment"`
 	AWXWorkflow               MappingRuleset `json:"awx-workflow"`
 	TerraformDeployment       MappingRuleset `json:"terraform-deployment"`
+	SVMMigration              MappingRuleset `json:"svm-migration"`
 
 	// datacenter mapping
 	Regions           map[string][]string `json:"regions"`

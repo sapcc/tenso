@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net"
 	"regexp"
@@ -16,6 +15,7 @@ import (
 
 	"github.com/gophercloud/gophercloud/v2"
 	"github.com/sapcc/go-api-declarations/deployevent"
+	"github.com/sapcc/go-bits/must"
 	"github.com/sapcc/go-bits/osext"
 	"github.com/sapcc/go-bits/regexpext"
 	"go.xyrillian.de/schwift/v2"
@@ -26,10 +26,12 @@ import (
 
 //nolint:dupl
 func init() {
-	tenso.ValidationHandlerRegistry.Add(func() tenso.ValidationHandler { return &helmDeploymentValidator{} })
+	tenso.ValidationHandlerRegistry.Add(func() tenso.ValidationHandler { return &helmConcourseDeploymentValidator{} })
+	tenso.ValidationHandlerRegistry.Add(func() tenso.ValidationHandler { return &helmGreenhouseDeploymentValidator{} })
 	tenso.DeliveryHandlerRegistry.Add(func() tenso.DeliveryHandler { return &helmDeploymentToElkDeliverer{} })
 	tenso.DeliveryHandlerRegistry.Add(func() tenso.DeliveryHandler { return &helmDeploymentToSwiftDeliverer{} })
-	tenso.TranslationHandlerRegistry.Add(func() tenso.TranslationHandler { return &helmDeploymentToSNowTranslator{} })
+	tenso.TranslationHandlerRegistry.Add(func() tenso.TranslationHandler { return &helmConcourseDeploymentToSNowTranslator{} })
+	tenso.TranslationHandlerRegistry.Add(func() tenso.TranslationHandler { return &helmGreenhouseDeploymentToSNowTranslator{} })
 	tenso.DeliveryHandlerRegistry.Add(func() tenso.DeliveryHandler { return &helmDeploymentToSNowDeliverer{} })
 }
 
@@ -40,15 +42,30 @@ func releaseDescriptorsOf(event deployevent.Event, sep string) (result []string)
 	return
 }
 
-////////////////////////////////////////////////////////////////////////////////
-// ValidationHandler
+func deploymentFacilityDescriptorsOf(event deployevent.Event) (result string) {
+	if event.Pipeline != nil {
+		return fmt.Sprintf("%s/%s",
+			event.Pipeline.TeamName, event.Pipeline.PipelineName,
+		)
+	}
+	if event.GreenhousePlugin != nil {
+		return fmt.Sprintf("%s/%s",
+			event.GreenhousePlugin.OrganizationName, event.GreenhousePlugin.Name,
+		)
+	}
+	return "unknown deployment facility for helm"
+}
 
-type helmDeploymentValidator struct {
+////////////////////////////////////////////////////////////////////////////////
+// Helm Concourse ValidationHandler
+
+type helmConcourseDeploymentValidator struct {
 	clusterRx *regexp.Regexp
+	facility  facilityBit
 }
 
 // Init implements the tenso.ValidationHandler interface.
-func (h *helmDeploymentValidator) Init(context.Context, *gophercloud.ProviderClient, gophercloud.EndpointOpts) error {
+func (h *helmConcourseDeploymentValidator) Init(context.Context, *gophercloud.ProviderClient, gophercloud.EndpointOpts) error {
 	clusterRxEnvVar := "TENSO_HELM_DEPLOYMENT_CLUSTER_REGEX"
 	clusterRxString, err := osext.NeedGetenv(clusterRxEnvVar)
 	if err != nil {
@@ -58,30 +75,33 @@ func (h *helmDeploymentValidator) Init(context.Context, *gophercloud.ProviderCli
 	if err != nil {
 		return fmt.Errorf("while compiling %s: %w", clusterRxEnvVar, err)
 	}
+
+	h.facility = facilityPipeline
 	return nil
 }
 
 // PluginTypeID implements the pluggable.Plugin interface.
-func (h *helmDeploymentValidator) PluginTypeID() string {
+func (h *helmConcourseDeploymentValidator) PluginTypeID() string {
 	return "helm-deployment-from-concourse.v1"
 }
 
 // ValidatePayload implements the tenso.ValidationHandler interface.
-func (h *helmDeploymentValidator) ValidatePayload(payload []byte, regionRx *regexp.Regexp) (*tenso.PayloadInfo, error) {
+func (h *helmConcourseDeploymentValidator) ValidatePayload(payload []byte, regionRx *regexp.Regexp) (*tenso.PayloadInfo, error) {
 	event, err := parseAndValidateDeployEvent(payload, regionRx)
 	if err != nil {
 		return nil, err
 	}
 
-	if event.ADDeployment != nil {
-		return nil, errors.New("active-directory-deployment may not be set for Helm deployment events")
+	// check that the input combinations are valid
+	err = checkActionCombination(event, actionHelmRelease, "helm deployment events")
+	if err != nil {
+		return nil, err
 	}
-	if len(event.TerraformRuns) != 0 {
-		return nil, errors.New("terraform-runs[] may not be set for Helm deployment events")
+	err = checkFacilityCombination(event, h.facility, "helm deployment events")
+	if err != nil {
+		return nil, err
 	}
-	if len(event.HelmReleases) == 0 {
-		return nil, errors.New("helm-release[] may not be empty")
-	}
+
 	for idx, relInfo := range event.HelmReleases {
 		if relInfo == nil {
 			return nil, fmt.Errorf(`helm-release[%d] may not be nil`, idx)
@@ -90,9 +110,7 @@ func (h *helmDeploymentValidator) ValidatePayload(payload []byte, regionRx *rege
 		if relInfo.Name == "" {
 			return nil, fmt.Errorf(`invalid value for field helm-release[].name: %q`, relInfo.Name)
 		}
-		if !relInfo.Outcome.IsKnownInputValue() {
-			return nil, fmt.Errorf(`in helm-release %q: invalid value for field outcome: %q`, relInfo.Name, relInfo.Outcome)
-		}
+
 		if relInfo.ChartID == "" && relInfo.ChartPath == "" {
 			return nil, fmt.Errorf(`in helm-release %q: chart-id and chart-path can not both be empty`, relInfo.Name)
 		}
@@ -123,12 +141,34 @@ func (h *helmDeploymentValidator) ValidatePayload(payload []byte, regionRx *rege
 	}
 
 	return &tenso.PayloadInfo{
-		Description: fmt.Sprintf("%s/%s: deploy %s",
-			event.Pipeline.TeamName, event.Pipeline.PipelineName,
+		Description: fmt.Sprintf("%s: deploy %s",
+			deploymentFacilityDescriptorsOf(event),
 			strings.Join(releaseDescriptorsOf(event, " to "), " and "),
 		),
 	}, nil
 }
+
+////////////////////////////////////////////////////////////////////////////////
+// Helm Greenhouse ValidationHandler
+
+type helmGreenhouseDeploymentValidator struct {
+	helmConcourseDeploymentValidator
+}
+
+// Init implements the tenso.ValidationHandler interface.
+func (h *helmGreenhouseDeploymentValidator) Init(context.Context, *gophercloud.ProviderClient, gophercloud.EndpointOpts) error {
+	h.clusterRx = must.Return(regexpext.BoundedRegexp(`\S{1,40}`).Regexp())
+
+	h.facility = facilityGreenhousePlugin
+	return nil
+}
+
+// PluginTypeID implements the pluggable.Plugin interface.
+func (h *helmGreenhouseDeploymentValidator) PluginTypeID() string {
+	return "helm-deployment-from-greenhouse-plugin.v1"
+}
+
+// ValidatePayload is the same, just with differently set variables.
 
 ////////////////////////////////////////////////////////////////////////////////
 // DeliveryHandler for ELK
@@ -209,8 +249,8 @@ func (h *helmDeploymentToSwiftDeliverer) DeliverPayload(ctx context.Context, pay
 		return nil, err
 	}
 
-	objectName := fmt.Sprintf("%s/%s/%s/%s/%s.json",
-		event.Pipeline.TeamName, event.Pipeline.PipelineName,
+	objectName := fmt.Sprintf("%s/%s/%s/%s.json",
+		deploymentFacilityDescriptorsOf(event),
 		strings.Join(releaseDescriptorsOf(event, "_"), ","),
 		string(event.CombinedOutcome()),
 		event.RecordedAt.Format(time.RFC3339),
@@ -219,25 +259,25 @@ func (h *helmDeploymentToSwiftDeliverer) DeliverPayload(ctx context.Context, pay
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// TranslationHandler for SNow
+// Helm Concourse TranslationHandler for SNow
 
-type helmDeploymentToSNowTranslator struct {
+type helmConcourseDeploymentToSNowTranslator struct {
 	Mapping servicenow.MappingConfiguration
 }
 
 // Init implements the tenso.TranslationHandler interface.
-func (h *helmDeploymentToSNowTranslator) Init(ctx context.Context, pc *gophercloud.ProviderClient, eo gophercloud.EndpointOpts) (err error) {
+func (h *helmConcourseDeploymentToSNowTranslator) Init(ctx context.Context, pc *gophercloud.ProviderClient, eo gophercloud.EndpointOpts) (err error) {
 	h.Mapping, err = servicenow.LoadMappingConfiguration("TENSO_SERVICENOW_MAPPING_CONFIG_PATH")
 	return err
 }
 
 // PluginTypeID implements the pluggable.Plugin interface.
-func (h *helmDeploymentToSNowTranslator) PluginTypeID() string {
+func (h *helmConcourseDeploymentToSNowTranslator) PluginTypeID() string {
 	return "helm-deployment-from-concourse.v1->helm-deployment-to-servicenow.v1"
 }
 
 // TranslatePayload implements the tenso.TranslationHandler interface.
-func (h *helmDeploymentToSNowTranslator) TranslatePayload(payload []byte, routingInfo map[string]string) ([]byte, error) {
+func (h *helmConcourseDeploymentToSNowTranslator) TranslatePayload(payload []byte, routingInfo map[string]string) ([]byte, error) {
 	event, err := jsonUnmarshalStrict[deployevent.Event](payload)
 	if err != nil {
 		return nil, err
@@ -249,9 +289,48 @@ func (h *helmDeploymentToSNowTranslator) TranslatePayload(payload []byte, routin
 		StartedAt:   event.CombinedStartDate(),
 		EndedAt:     event.RecordedAt,
 		Outcome:     event.CombinedOutcome(),
-		Summary:     "Deploy " + releaseDesc,
+		Summary:     "Deploy " + releaseDesc + " from Concourse",
 		Description: fmt.Sprintf("Deployed %s with versions: %s\nDeployment log: %s\n\nOutcome: %s", releaseDesc, inputDesc, event.Pipeline.BuildURL, string(event.CombinedOutcome())),
 		Executee:    event.Pipeline.CreatedBy, // NOTE: can be empty
+		Region:      event.Region,
+	}
+
+	return chg.Serialize(h.Mapping, h.Mapping.HelmDeployment, routingInfo)
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Helm Greenhouse TranslationHandler for SNow
+
+type helmGreenhouseDeploymentToSNowTranslator struct {
+	Mapping servicenow.MappingConfiguration
+}
+
+// Init implements the tenso.TranslationHandler interface.
+func (h *helmGreenhouseDeploymentToSNowTranslator) Init(ctx context.Context, pc *gophercloud.ProviderClient, eo gophercloud.EndpointOpts) (err error) {
+	h.Mapping, err = servicenow.LoadMappingConfiguration("TENSO_SERVICENOW_MAPPING_CONFIG_PATH")
+	return err
+}
+
+// PluginTypeID implements the pluggable.Plugin interface.
+func (h *helmGreenhouseDeploymentToSNowTranslator) PluginTypeID() string {
+	return "helm-deployment-from-greenhouse-plugin.v1->helm-deployment-to-servicenow.v1"
+}
+
+// TranslatePayload implements the tenso.TranslationHandler interface.
+func (h *helmGreenhouseDeploymentToSNowTranslator) TranslatePayload(payload []byte, routingInfo map[string]string) ([]byte, error) {
+	event, err := jsonUnmarshalStrict[deployevent.Event](payload)
+	if err != nil {
+		return nil, err
+	}
+
+	releaseDesc := strings.Join(releaseDescriptorsOf(event, " to "), ", ")
+	inputDesc := strings.Join(inputDescriptorsOf(event), ", ")
+	chg := servicenow.Change{
+		StartedAt:   event.CombinedStartDate(),
+		EndedAt:     event.RecordedAt,
+		Outcome:     event.CombinedOutcome(),
+		Summary:     "Deploy " + releaseDesc + " from Greenhouse",
+		Description: fmt.Sprintf("Deployed %s with versions: %s\nGreenhouse plugin: %s@%s (Owner:%s)\n\nOutcome: %s", releaseDesc, inputDesc, deploymentFacilityDescriptorsOf(event), event.GreenhousePlugin.Version, event.GreenhousePlugin.Owner, string(event.CombinedOutcome())),
 		Region:      event.Region,
 	}
 

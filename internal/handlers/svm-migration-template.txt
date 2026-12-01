@@ -1,0 +1,15 @@
+Detailed stats for SVM migration:
+
+SVM used TiB: {{ .SVMUsedTiB }}
+Method: {{ .Execution.Method }}, human in the loop: {{ .Execution.HumanInTheLoop }}
+Related Incident: {{ .RelatedIncident }}
+Requester: {{ .Requester.ID }}/ {{ .Requester.Name }}
+
+Source Cluster stats:
+<pre>{{ .SourceCluster | marshalPretty }}</pre>
+
+Target Cluster stats:
+<pre>{{ .TargetCluster | marshalPretty }}</pre>
+
+Reasoning:
+<pre>{{ .Assessment | prettyPrintJSONRawMessage }}</pre>

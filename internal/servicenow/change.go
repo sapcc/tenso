@@ -7,12 +7,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"text/template"
 	"time"
 
 	"github.com/sapcc/go-api-declarations/deployevent"
 )
+
+var preBlockRe = regexp.MustCompile(`(?s)<pre>.*?</pre>`)
 
 // Change describes the data that we can pass into a ServiceNow change object.
 type Change struct {
@@ -108,7 +111,21 @@ func sNowTimeStr(t *time.Time) string {
 }
 
 func nl2br(text string) string {
-	// SNow ignores "\n", but I'm going to guess that it accepts "<br>"
-	text = template.HTMLEscapeString(text)
-	return strings.ReplaceAll(text, "\n", "<br>")
+	var buf strings.Builder
+	last := 0
+	for _, loc := range preBlockRe.FindAllStringIndex(text, -1) {
+		buf.WriteString(plainToBR(text[last:loc[0]]))
+		block := text[loc[0]:loc[1]]
+		inner := block[len("<pre>") : len(block)-len("</pre>")]
+		buf.WriteString("<pre>")
+		buf.WriteString(template.HTMLEscapeString(inner))
+		buf.WriteString("</pre>")
+		last = loc[1]
+	}
+	buf.WriteString(plainToBR(text[last:]))
+	return buf.String()
+}
+
+func plainToBR(text string) string {
+	return strings.ReplaceAll(template.HTMLEscapeString(text), "\n", "<br>")
 }
