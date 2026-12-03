@@ -26,14 +26,85 @@ func jsonUnmarshalStrict[T any](payload []byte) (T, error) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// shared functions for deployevent.Event (used by helm-deployment and
-// terraform-deployment)
+// shared functions for deployevent.Event (used by all event types)
 
-var (
-	gitCommitRx   = regexp.MustCompile(`^[0-9a-f]{40}$`)                  // SHA-1 digest with lower-case digits
-	buildNumberRx = regexp.MustCompile(`^[1-9][0-9]*(?:\.[1-9][0-9]*)?$`) // e.g. "23" or "42.1"
-	sapUserIDRx   = regexp.MustCompile(`^(?:C[0-9]{7}|[DI][0-9]{6})$`)    // e.g. "D123456" or "C1234567"
+// actionBit is a bitfield enumerating permissible action combinations
+type actionBit uint8
+
+const (
+	actionHelmRelease actionBit = 1 << iota
+	actionTerraformRun
+	actionActiveDirectoryDeployment
+	actionSVMMigration
 )
+
+// facilityBit is a bitfield enumerating permissible facility combinations
+type facilityBit uint8
+
+const (
+	facilityPipeline facilityBit = 1 << iota
+	facilityGreenhousePlugin
+	facilityMCP
+)
+
+func checkActionCombination(e deployevent.Event, actions actionBit, eventType string) error {
+	helmRequested := (actions & actionHelmRelease) == actionHelmRelease
+	terraformRequested := (actions & actionTerraformRun) == actionTerraformRun
+	adRequested := (actions & actionActiveDirectoryDeployment) == actionActiveDirectoryDeployment
+	svmMigrationRequested := (actions & actionSVMMigration) == actionSVMMigration
+
+	if helmRequested && len(e.HelmReleases) == 0 {
+		return errors.New("helm-release[] may not be empty for " + eventType)
+	}
+	if !helmRequested && len(e.HelmReleases) != 0 {
+		return errors.New("helm-release[] may not be set for " + eventType)
+	}
+	if terraformRequested && len(e.TerraformRuns) == 0 {
+		return errors.New("terraform-runs[] may not be empty for " + eventType)
+	}
+	if !terraformRequested && len(e.TerraformRuns) != 0 {
+		return errors.New("terraform-runs[] may not be set for " + eventType)
+	}
+	if adRequested && e.ADDeployment == nil {
+		return errors.New("active-directory-deployment may not be empty for " + eventType)
+	}
+	if !adRequested && e.ADDeployment != nil {
+		return errors.New("active-directory-deployment may not be set for " + eventType)
+	}
+	if svmMigrationRequested && e.SVMMigration == nil {
+		return errors.New("svm_migration may not be empty for " + eventType)
+	}
+	if !svmMigrationRequested && e.SVMMigration != nil {
+		return errors.New("svm_migration may not be set for " + eventType)
+	}
+	return nil
+}
+
+func checkFacilityCombination(e deployevent.Event, facilities facilityBit, eventType string) error {
+	pipelineRequested := (facilities & facilityPipeline) == facilityPipeline
+	greenhouseRequested := (facilities & facilityGreenhousePlugin) == facilityGreenhousePlugin
+	mcpRequested := (facilities & facilityMCP) == facilityMCP
+
+	if pipelineRequested && e.Pipeline == nil {
+		return errors.New("pipeline may not be empty for " + eventType)
+	}
+	if !pipelineRequested && e.Pipeline != nil {
+		return errors.New("pipeline may not be set for " + eventType)
+	}
+	if greenhouseRequested && e.GreenhousePlugin == nil {
+		return errors.New("greenhouse_plugin may not be empty for " + eventType)
+	}
+	if !greenhouseRequested && e.GreenhousePlugin != nil {
+		return errors.New("greenhouse_plugin may not be set for " + eventType)
+	}
+	if mcpRequested && e.MCP == nil {
+		return errors.New("mcp may not be empty for " + eventType)
+	}
+	if !mcpRequested && e.MCP != nil {
+		return errors.New("mcp may not be set for " + eventType)
+	}
+	return nil
+}
 
 func isClusterLocatedInRegion(cluster, region string) bool {
 	if cluster == "k-master" {
@@ -56,6 +127,12 @@ func isClusterLocatedInRegion(cluster, region string) bool {
 	return strings.HasSuffix(cluster, region)
 }
 
+var (
+	gitCommitRx   = regexp.MustCompile(`^[0-9a-f]{40}$`)                  // SHA-1 digest with lower-case digits
+	buildNumberRx = regexp.MustCompile(`^[1-9][0-9]*(?:\.[1-9][0-9]*)?$`) // e.g. "23" or "42.1"
+	sapUserIDRx   = regexp.MustCompile(`^(?:C[0-9]{7}|[DI][0-9]{6})$`)    // e.g. "D123456" or "C1234567"
+)
+
 func parseAndValidateDeployEvent(payload []byte, regionRx *regexp.Regexp) (deployevent.Event, error) {
 	event, err := jsonUnmarshalStrict[deployevent.Event](payload)
 	if err != nil {
@@ -75,25 +152,54 @@ func parseAndValidateDeployEvent(payload []byte, regionRx *regexp.Regexp) (deplo
 		}
 	}
 
-	// TODO: Can we validate values for TeamName by providing a set of valid values in env?
-	if !buildNumberRx.MatchString(event.Pipeline.BuildNumber) {
-		return event, fmt.Errorf("field pipeline.build-number is invalid: %q", event.Pipeline.BuildNumber)
+	// first, checks that only apply to the pipeline section of the event
+	if event.Pipeline != nil {
+		// TODO: Can we validate values for TeamName by providing a set of valid values in env?
+		if !buildNumberRx.MatchString(event.Pipeline.BuildNumber) {
+			return event, fmt.Errorf("field pipeline.build-number is invalid: %q", event.Pipeline.BuildNumber)
+		}
+		_, err = url.Parse(event.Pipeline.BuildURL)
+		if err != nil {
+			return event, fmt.Errorf("field pipeline.build-url is invalid: %q", event.Pipeline.BuildURL)
+		}
+		if event.Pipeline.JobName == "" {
+			return event, fmt.Errorf("field pipeline.job is invalid: %q", event.Pipeline.JobName)
+		}
+		if event.Pipeline.PipelineName == "" {
+			return event, fmt.Errorf("field pipeline.name is invalid: %q", event.Pipeline.PipelineName)
+		}
+		if event.Pipeline.TeamName == "" {
+			return event, fmt.Errorf("field pipeline.team is invalid: %q", event.Pipeline.TeamName)
+		}
+		if event.Pipeline.CreatedBy != "" && !sapUserIDRx.MatchString(event.Pipeline.CreatedBy) {
+			return event, fmt.Errorf("field pipeline.created-by is invalid: %q", event.Pipeline.CreatedBy)
+		}
 	}
-	_, err = url.Parse(event.Pipeline.BuildURL)
-	if err != nil {
-		return event, fmt.Errorf("field pipeline.build-url is invalid: %q", event.Pipeline.BuildURL)
+
+	// checks for greenhouse
+	if event.GreenhousePlugin != nil {
+		if event.GreenhousePlugin.OrganizationName == "" {
+			return event, fmt.Errorf("field greenhouse_plugin.org is invalid: %q", event.GreenhousePlugin.OrganizationName)
+		}
+		if event.GreenhousePlugin.Name == "" {
+			return event, fmt.Errorf("field greenhouse_plugin.name is invalid: %q", event.GreenhousePlugin.Name)
+		}
+		if event.GreenhousePlugin.Version == "" {
+			return event, fmt.Errorf("field greenhouse_plugin.version is invalid: %q", event.GreenhousePlugin.Version)
+		}
+		if event.GreenhousePlugin.Owner == "" {
+			return event, fmt.Errorf("field greenhouse_plugin.owned_by is invalid: %q", event.GreenhousePlugin.Owner)
+		}
 	}
-	if event.Pipeline.JobName == "" {
-		return event, fmt.Errorf("field pipeline.job is invalid: %q", event.Pipeline.JobName)
-	}
-	if event.Pipeline.PipelineName == "" {
-		return event, fmt.Errorf("field pipeline.name is invalid: %q", event.Pipeline.PipelineName)
-	}
-	if event.Pipeline.TeamName == "" {
-		return event, fmt.Errorf("field pipeline.team is invalid: %q", event.Pipeline.TeamName)
-	}
-	if event.Pipeline.CreatedBy != "" && !sapUserIDRx.MatchString(event.Pipeline.CreatedBy) {
-		return event, fmt.Errorf("field pipeline.created-by is invalid: %q", event.Pipeline.CreatedBy)
+
+	// checks for mcp
+	if event.MCP != nil {
+		if event.MCP.Channel == "" {
+			return event, fmt.Errorf("field mcp.channel is invalid: %q", event.MCP.Channel)
+		}
+		if event.MCP.SessionID == "" {
+			return event, fmt.Errorf("field mcp.session_id is invalid: %q", event.MCP.SessionID)
+		}
 	}
 
 	return event, nil

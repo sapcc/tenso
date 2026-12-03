@@ -34,6 +34,7 @@ path = [
   "certs/*.crt",
   "internal/*/fixtures/*.json",
   "internal/synthetic/*.json",
+  "internal/handlers/*.txt",
 ]
 SPDX-FileCopyrightText = "SAP SE or an SAP affiliate company"
 SPDX-License-Identifier = "Apache-2.0"

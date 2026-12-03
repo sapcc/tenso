@@ -1,0 +1,25 @@
+{
+  "region": "qa-de-1",
+  "recorded_at": "2022-05-11T09:01:05Z",
+  "git": {},
+  "helm-release": [
+    {
+      "name": "some-plugin",
+      "outcome": "succeeded",
+      "chart-id": "",
+      "chart-path": "some-plugin",
+      "cluster": "some-addition-qa-de-1",
+      "image-version": "1.2.3",
+      "kubernetes-namespace": "some-plugin-namespace",
+      "started-at": "2022-05-11T08:51:47Z",
+      "finished-at": "2022-05-11T08:56:38Z",
+      "duration": 291
+    }
+  ],
+  "greenhouse_plugin": {
+    "org": "sci",
+    "name": "some-plugin",
+    "version": "1.0.0",
+    "owned_by": "observability"
+  }
+}
