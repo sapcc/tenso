@@ -5,7 +5,7 @@
   "end_date": "2022-05-11 09:01:05",
   "requested_by": "D234567",
   "service_offering": "GCS-Network-Security",
-  "short_description": "Deploy swift to qa-de-1, swift-utils to qa-de-1 from Concourse",
+  "short_description": "Deploy swift to qa-de-1, swift-utils to qa-de-1 using Concourse",
   "standard_change_template_id": "My Test Template",
   "start_date": "2022-05-11 08:51:47",
   "u_affected_environments": "Development",

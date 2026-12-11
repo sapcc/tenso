@@ -61,7 +61,7 @@ func deploymentFacilityDescriptorsOf(event deployevent.Event) (result string) {
 
 type helmConcourseDeploymentValidator struct {
 	clusterRx *regexp.Regexp
-	facility  facilityBit
+	facility  facilityBitfield
 }
 
 // Init implements the tenso.ValidationHandler interface.
@@ -291,7 +291,7 @@ func (h *helmConcourseDeploymentToSNowTranslator) TranslatePayload(payload []byt
 		StartedAt:   event.CombinedStartDate(),
 		EndedAt:     event.RecordedAt,
 		Outcome:     event.CombinedOutcome(),
-		Summary:     "Deploy " + releaseDesc + " from Concourse",
+		Summary:     "Deploy " + releaseDesc + " using Concourse",
 		Description: fmt.Sprintf("Deployed %s with versions: %s\nDeployment log: %s\n\nOutcome: %s", releaseDesc, inputDesc, event.Pipeline.BuildURL, string(event.CombinedOutcome())),
 		Executee:    event.Pipeline.CreatedBy, // NOTE: can be empty
 		Region:      event.Region,
@@ -331,7 +331,7 @@ func (h *helmGreenhouseDeploymentToSNowTranslator) TranslatePayload(payload []by
 		StartedAt:   event.CombinedStartDate(),
 		EndedAt:     event.RecordedAt,
 		Outcome:     event.CombinedOutcome(),
-		Summary:     "Deploy " + releaseDesc + " from Greenhouse",
+		Summary:     "Deploy " + releaseDesc + " using Greenhouse",
 		Description: fmt.Sprintf("Deployed %s with versions: %s\nGreenhouse plugin: %s@%s (Owner:%s)\n\nOutcome: %s", releaseDesc, inputDesc, deploymentFacilityDescriptorsOf(event), event.GreenhousePlugin.Version, event.GreenhousePlugin.Owner, string(event.CombinedOutcome())),
 		Region:      event.Region,
 	}

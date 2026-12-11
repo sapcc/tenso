@@ -186,7 +186,7 @@ func (h *svmMigrationToSNowTranslator) TranslatePayload(payload []byte, routingI
 		"marshalPretty": func(v any) string {
 			b, err := json.MarshalIndent(v, "", "  ")
 			if err != nil {
-				return "wrong input"
+				return fmt.Sprintf("%#v", v)
 			}
 			return string(b)
 		},
@@ -194,7 +194,7 @@ func (h *svmMigrationToSNowTranslator) TranslatePayload(payload []byte, routingI
 			var b bytes.Buffer
 			err := json.Indent(&b, v, "", "  ")
 			if err != nil {
-				return "wrong input"
+				return string(v)
 			}
 			return b.String()
 		},

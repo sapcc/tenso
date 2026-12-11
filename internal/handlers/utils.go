@@ -28,26 +28,26 @@ func jsonUnmarshalStrict[T any](payload []byte) (T, error) {
 ////////////////////////////////////////////////////////////////////////////////
 // shared functions for deployevent.Event (used by all event types)
 
-// actionBit is a bitfield enumerating permissible action combinations
-type actionBit uint8
+// actionBitfield is a bitfield enumerating permissible action combinations
+type actionBitfield uint8
 
 const (
-	actionHelmRelease actionBit = 1 << iota
+	actionHelmRelease actionBitfield = 1 << iota
 	actionTerraformRun
 	actionActiveDirectoryDeployment
 	actionSVMMigration
 )
 
-// facilityBit is a bitfield enumerating permissible facility combinations
-type facilityBit uint8
+// facilityBitfield is a bitfield enumerating permissible facility combinations
+type facilityBitfield uint8
 
 const (
-	facilityPipeline facilityBit = 1 << iota
+	facilityPipeline facilityBitfield = 1 << iota
 	facilityGreenhousePlugin
 	facilityMCP
 )
 
-func checkActionCombination(e deployevent.Event, actions actionBit, eventType string) error {
+func checkActionCombination(e deployevent.Event, actions actionBitfield, eventType string) error {
 	helmRequested := (actions & actionHelmRelease) == actionHelmRelease
 	terraformRequested := (actions & actionTerraformRun) == actionTerraformRun
 	adRequested := (actions & actionActiveDirectoryDeployment) == actionActiveDirectoryDeployment
@@ -80,7 +80,7 @@ func checkActionCombination(e deployevent.Event, actions actionBit, eventType st
 	return nil
 }
 
-func checkFacilityCombination(e deployevent.Event, facilities facilityBit, eventType string) error {
+func checkFacilityCombination(e deployevent.Event, facilities facilityBitfield, eventType string) error {
 	pipelineRequested := (facilities & facilityPipeline) == facilityPipeline
 	greenhouseRequested := (facilities & facilityGreenhousePlugin) == facilityGreenhousePlugin
 	mcpRequested := (facilities & facilityMCP) == facilityMCP
