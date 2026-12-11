@@ -1,0 +1,149 @@
+{
+  "region": "na-us-2",
+  "recorded_at": "2026-10-16T13:00:00Z",
+  "svm_migration": {
+    "outcome": "succeeded",
+    "summary": "Manila SVM migration ma_78e48013-5187-4f50-b95b-ccb75e55ada2 stnpca1-st089 -> stnpca3-st121 (na-us-2a)",
+    "service": "manila",
+    "svm": "ma_78e48013-5187-4f50-b95b-ccb75e55ada2",
+    "svm_used_tib": 3.8,
+    "source_cluster": {
+      "name": "stnpca1-st089",
+      "availability_zone": "na-us-2a",
+      "datacenter": "na-us-2",
+      "cluster_avg_aggr_used_pct": 90,
+      "model": "AFF-A800",
+      "hardware_state": "in_decom",
+      "svm_count": 155,
+      "nodes": [
+        {
+          "name": "stnpa1-01-st089",
+          "aggregate": "aggr_ssd_stnpa1_01_st089_1",
+          "aggr_used_pct": 11.2,
+          "volume_count": 217,
+          "avg_cpu_pct": 17.2,
+          "max_cpu_pct": 37.6,
+          "avg_latency_us": 280,
+          "max_latency_us": 8448,
+          "avg_throughput_mib_s": 267.8,
+          "max_throughput_mib_s": 3243.6
+        },
+        {
+          "name": "stnpa1-02-st089",
+          "aggregate": "aggr_ssd_stnpa1_02_st089_1",
+          "aggr_used_pct": 15.2,
+          "volume_count": 182,
+          "avg_cpu_pct": 18.4,
+          "max_cpu_pct": 45.1,
+          "avg_latency_us": 360,
+          "max_latency_us": 5549,
+          "avg_throughput_mib_s": 344.5,
+          "max_throughput_mib_s": 3174.6
+        }
+      ]
+    },
+    "target_cluster": {
+      "name": "stnpca3-st121",
+      "availability_zone": "na-us-2a",
+      "datacenter": "na-us-2",
+      "cluster_avg_aggr_used_pct": 13.2,
+      "model": "AFF-A90",
+      "hardware_state": "active",
+      "svm_count": 33,
+      "nodes": [
+        {
+          "name": "stnpa3-01-st121",
+          "aggregate": "aggr_ssd_stnpa3_01_st121_1",
+          "aggr_used_pct": 11.2,
+          "volume_count": 217,
+          "avg_cpu_pct": 17.2,
+          "max_cpu_pct": 37.6,
+          "avg_latency_us": 280,
+          "max_latency_us": 8448,
+          "avg_throughput_mib_s": 267.8,
+          "max_throughput_mib_s": 3243.6
+        },
+        {
+          "name": "stnpa3-02-st121",
+          "aggregate": "aggr_ssd_stnpa3_02_st121_1",
+          "aggr_used_pct": 15.2,
+          "volume_count": 182,
+          "avg_cpu_pct": 18.4,
+          "max_cpu_pct": 45.1,
+          "avg_latency_us": 360,
+          "max_latency_us": 5549,
+          "avg_throughput_mib_s": 344.5,
+          "max_throughput_mib_s": 3174.6
+        }
+      ]
+    },
+    "started_at": "2026-10-15T02:00:00Z",
+    "finished_at": "2026-10-15T06:00:00Z",
+    "execution": {
+      "method": "screw",
+      "human_in_the_loop": true
+    },
+    "related_incident": "INC0012345",
+    "requester": {
+      "id": "I586977",
+      "name": "Engineer"
+    },
+    "assessment": {
+      "tool": "migration-mcp",
+      "lookback_hours": 336,
+      "aggr_util_threshold_pct": 50,
+      "target_models": [
+        "AFF-A90",
+        "AFF-A800"
+      ],
+      "rank": 1,
+      "rationale": "Lowest aggregate util in the set (11-15%); both nodes clean: max CPU under 46%, avg latency 280-360 us, fewest SVMs (33).",
+      "anomalies": [
+        {
+          "netapp_cluster": "stnpca2-st045",
+          "node": "stnpa2-02-st045",
+          "metric": "max_cpu_pct",
+          "value": 71.0,
+          "threshold": 70,
+          "message": "Max CPU exceeded 70% over the past 2 weeks"
+        },
+        {
+          "netapp_cluster": "stnpca1-st121",
+          "node": "stnpa1-02-st121",
+          "metric": "avg_latency_us",
+          "value": 929,
+          "threshold": 500,
+          "message": "Sustained average latency above 500 us"
+        }
+      ],
+      "alternatives": [
+        {
+          "rank": 2,
+          "netapp_cluster": "stnpca6-st089",
+          "cluster_avg_aggr_used_pct": 32.5,
+          "rationale": "Lowest average CPU of all candidates (13-16%), fewest volumes, no anomalies."
+        },
+        {
+          "rank": 3,
+          "netapp_cluster": "stnpca5-st089",
+          "cluster_avg_aggr_used_pct": 38.2,
+          "rationale": "Lowest average latency in the set (257 us on node 01); CPU well under 20%."
+        }
+      ],
+      "excluded_clusters": [
+        {
+          "netapp_cluster": "stnpca1-st089",
+          "reason": "source cluster; hardware_state=in_decom"
+        },
+        {
+          "netapp_cluster": "stnpca4-st089",
+          "reason": "hardware_state=in_decom"
+        }
+      ]
+    }
+  },
+  "mcp": {
+    "channel": "cursor",
+    "session_id": "example-session"
+  }
+}

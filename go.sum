@@ -88,8 +88,8 @@ github.com/prometheus/procfs v0.22.0 h1:6q9+/JL9IKAPbCmBrv9n5O5Ty3NKnciV5X7YGw0o
 github.com/prometheus/procfs v0.22.0/go.mod h1:CvmFr/GVhIjIvWJZW3tgkODBQMRIf0EyWMQLHCHab58=
 github.com/rs/cors v1.11.1 h1:eU3gRzXLRK57F5rKMGMZURNdIG4EoAmX8k94r9wXWHA=
 github.com/rs/cors v1.11.1/go.mod h1:XyqrcTp5zjWr1wsJ8PIRZssZ8b/WMcMf71DJnit4EMU=
-github.com/sapcc/go-api-declarations v1.25.1 h1:Lrbf8TZY/ARg0J9IrlrObqnXjrzSzmYKQd/L/a71Lsg=
-github.com/sapcc/go-api-declarations v1.25.1/go.mod h1:bJkK8wphzlmUmN5lxBv8BbfxUXMOkW+UiC10xBHXsFs=
+github.com/sapcc/go-api-declarations v1.25.2-0.20261202132826-a4f668f57a02 h1:bOkGo9F4/tE1WODTxA+j1UzPQAmm14dFVZeUC5wBfik=
+github.com/sapcc/go-api-declarations v1.25.2-0.20261202132826-a4f668f57a02/go.mod h1:3A4z8ClVajo8UwlDJjQUlmO3/sNKH0KTiQMHyqYUO3I=
 github.com/sapcc/go-bits v0.0.0-20261210170130-49c6c2318063 h1:smFmyaGmqyXc/lNUXWmMjnnkmYhGKc0SlG4v9QYk0Po=
 github.com/sapcc/go-bits v0.0.0-20261210170130-49c6c2318063/go.mod h1:XQe6xOsaN1jj6GXNG2LIMJUXQDBEHlIA+iiSS9HfCic=
 github.com/sirupsen/logrus v1.2.0/go.mod h1:LxeOpSwHxABJmUn/MG1IvRgCAasNZTLOkJPxbbu5VWo=

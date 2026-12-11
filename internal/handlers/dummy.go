@@ -16,13 +16,22 @@ func init() {
 		return &dummyTranslator{"helm-deployment-from-concourse.v1->helm-deployment-to-elk.v1"}
 	})
 	tenso.TranslationHandlerRegistry.Add(func() tenso.TranslationHandler {
+		return &dummyTranslator{"helm-deployment-from-greenhouse-plugin.v1->helm-deployment-to-elk.v1"}
+	})
+	tenso.TranslationHandlerRegistry.Add(func() tenso.TranslationHandler {
 		return &dummyTranslator{"helm-deployment-from-concourse.v1->helm-deployment-to-swift.v1"}
+	})
+	tenso.TranslationHandlerRegistry.Add(func() tenso.TranslationHandler {
+		return &dummyTranslator{"helm-deployment-from-greenhouse-plugin.v1->helm-deployment-to-swift.v1"}
 	})
 	tenso.TranslationHandlerRegistry.Add(func() tenso.TranslationHandler {
 		return &dummyTranslator{"infra-workflow-from-awx.v1->infra-workflow-to-swift.v1"}
 	})
 	tenso.TranslationHandlerRegistry.Add(func() tenso.TranslationHandler {
 		return &dummyTranslator{"terraform-deployment-from-concourse.v1->terraform-deployment-to-swift.v1"}
+	})
+	tenso.TranslationHandlerRegistry.Add(func() tenso.TranslationHandler {
+		return &dummyTranslator{"svm-migration-from-mcp.v1->svm-migration-to-swift.v1"}
 	})
 }
 

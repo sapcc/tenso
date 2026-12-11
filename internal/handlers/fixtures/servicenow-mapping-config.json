@@ -40,6 +40,15 @@
       "assignee": "I0123456"
     }
   ],
+  "svm-migration": [
+    {
+      "change_template_id": "My Test Template",
+      "requester": "I2345678",
+      "responsible_manager": "Jane Doe (I1234567)",
+      "service_offering": "GCS-Storage-Operations",
+      "assignee": "I1234567"
+    }
+  ],
   "regions": {
     "qa-de-1": [
       "qa-de-1a",
